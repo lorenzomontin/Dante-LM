@@ -1,4 +1,6 @@
 logs/
 gepPetto-dante
-data/
+data/*.pt
+data/raw.txt
+minerva_lora/data/
 .venv/
