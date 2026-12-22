@@ -98,3 +98,24 @@ The full fine-tune's train loss falls monotonically to 2.33 at step 1000 while i
 - **LoRA, all-linear (best config, local re-run, seed 1, val 3.955 at step 1000):** clearly the most fluent and Dante-like output of any run. Correct terzina indentation, consistent archaic register (*sanza*, *'l*, *etterna*, *rispuose*), in-character dialogue tags ("io: '...'", "disse, '...'"), and grammatically well-formed Italian sentences throughout both samples: a step up from the repetitive, less coherent output of the `c_attn`-only run. Still no consistent end rhyme and it does not follow the ABA BCB terza rima scheme.
 
 
+## 3. Minerva-1B LoRA
+
+**Common setup:** `sapienzanlp/Minerva-1B-base-v1.0` (1B params, Mistral architecture, pretrained on Italian and English), fp16 on a Colab T4, `block_size` = 128, AdamW, seed 42. Trained for 3 epochs (batch 4, lr 2e-4) using deterministic splits (`data/train.txt`, `data/val.txt`, `data/test.txt` from `minerva_lora/splitter.py`), with gradient checkpointing and evaluation after each epoch to keep the best validation checkpoint (`minerva_lora/training.py`).
+
+LoRA targets the attention projections (`q_proj`, `k_proj`, `v_proj`, `o_proj`) with r=16, α=32, and dropout 0.05. The final adapter is hosted at `LorenzoMontin/minerva-1b-dante-lora`.
+
+To compare models with different tokenizers fairly, `minerva_lora/eval.py` scores every model on the same held-out `data/test.txt` in non-overlapping 128-token windows using **bits per character** (BPC). Per-token loss is included for reference only. Because this uses a different test split, GePpeTto + LoRA was re-scored here and its numbers differ from Section 2.
+
+| Model | Bits/char | Per-token loss (ref only) |
+| --- | ---: | ---: |
+| GePpeTto + LoRA (r=8, all-linear) | 1.957 | 4.228 |
+| Minerva-1B zero-shot | 2.022 | 4.173 |
+| Minerva-1B + LoRA | 1.783 | 3.679 |
+
+### Findings
+
+- **Scale and pretraining:** LoRA improves Minerva from 2.022 to 1.783 BPC and outperforms GePpeTto + LoRA (1.957) on the same held-out text.
+- **Form vs. compression:** Lower loss still does not produce terza rima. Samples adopt archaic phrasing and line layout, but lack a consistent ABA rhyme scheme.
+- **Pretraining priors:** On famous incipits, zero-shot Minerva drifts into web-quote and blog metadata (e.g., *"SognandoLeggendo, 28 Maggio 2011"*), and some of that persists after fine-tuning—direct evidence that the *Commedia*, or pages quoting it, appeared in the pretraining data.
+
+**Caveats:** Single seed (42), and the LoRA configurations differ between models (GePpeTto uses r=8 on all linear layers; Minerva uses r=16 on attention projections only). This compares full model-and-config setups rather than isolating scale alone.

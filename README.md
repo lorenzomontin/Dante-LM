@@ -38,6 +38,20 @@ rispuose 'l mio frate: "Morti fu' tu,
 che te ne fai sì per te men che tu ti senta".
   E io: "Io ti veggio per me che 'l'è l'hai già fatto in questa cosa;
 ```
+### Latest result: Minerva-1B + LoRA (December 2026)
+### Latest result: Minerva-1B + LoRA (December 2026)
+
+Fine-tuned [`sapienzanlp/Minerva-1B-base-v1.0`](https://huggingface.co/sapienzanlp/Minerva-1B-base-v1.0) with LoRA on the same corpus, using a deterministic split (`minerva_lora/splitter.py`) and a tokenizer-independent metric. The full protocol, Colab setup, and samples are in [`minerva_lora/README.md`](minerva_lora/README.md), and the adapter is hosted at [`LorenzoMontin/minerva-1b-dante-lora`](https://huggingface.co/LorenzoMontin/minerva-1b-dante-lora).
+
+| Model | Bits/char (lower is better) |
+| --- | ---: |
+| Minerva-1B, zero-shot | 2.022 |
+| GePpeTto + LoRA (r=8, all-linear) | 1.957 |
+| Minerva-1B + LoRA (r=16, attn projections) | 1.783 |
+
+Scores are measured in **bits per character** (total NLL divided by $\ln(2)$ and character count) on the same held-out test split, making models with different tokenizers directly comparable.
+
+A larger Italian-pretrained model predicts Dante noticeably better, though lower next-token loss still does not yield terza rima. On famous incipits, zero-shot Minerva also drifts into web-quote and blog metadata—direct evidence that the *Commedia*, or pages quoting it, sits in its pretraining data.
 
 
 
@@ -52,9 +66,10 @@ che te ne fai sì per te men che tu ti senta".
 
 ## Limitations
  
-- Each number comes from a single run. The GePpeTto runs use a fixed seed (42); the character-level runs do not.
-- The transformer and GPT notebooks split the text by position (90/5/5), so validation and test come from the last part of the Paradiso. The MLP uses a different tokenization (words) and a split by whole cantos, so its loss is not comparable with theirs.
-- The sample prompts are lines from the training text.
+-  GePpeTto numbers come from 3 seeds; the Minerva-1B run is a single seed (42); and the character-level runs are without seed.
+- The transformer and GPT notebooks split the text by position (90/5/5), and the MLP uses word tokenization with a canto split, so their losses are not comparable with each other. The Minerva experiments fix this: splitter.py produces deterministic train/val/test files, and every model is scored on the same data/test.txt with bits-per-char.
+- Notebook sample prompts are lines from the training text; Minerva eval prompts are held-out test lines.
+- Minerva's pretraining data likely contains the Commedia: zero-shot generations on famous incipits drift into web-quote and blog metadata. Treat zero-shot style as partially memorized, not emergent.
 
 
 
@@ -64,7 +79,8 @@ che te ne fai sì per te men che tu ti senta".
 |---|---|---|
 | MLP (word-level, with BatchNorm) | Done | Implemented without `nn.Module` classes, to see the internal mechanics directly |
 | Transformer (from scratch, character-level) | Done | Custom attention, multi-head, residual + LayerNorm blocks |
-| GPT fine-tuning ([GePpeTto](https://huggingface.co/LorenzoDeMattei/GePpeTto)) | Done (rhyme still open) | Full fine-tuning and LoRA of an Italian pretrained GPT-2 on the *Commedia*, plus a LoRA ablation |
+| GPT-2 fine-tuning | Done (rhyme still open) | Full fine-tuning and LoRA of an Italian pretrained GPT-2 on the *Commedia*, plus a LoRA ablation |
+| Minerva-1B fine-tuning (LoRA) | Done | LoRA of an Italian pretrained 1B model, bits-per-char eval vs GePpeTto, adapter on HF  |
 | RNN | Planned | — |
 | LSTM | Planned | — |
 
